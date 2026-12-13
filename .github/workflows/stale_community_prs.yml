@@ -1,11 +1,15 @@
 name: 'Check stale community PRs.'
 on: workflow_dispatch
       
+permissions: {}
+
 jobs:
   stale-implementation-stage:
     runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
     steps:
-      - uses: actions/stale@5bef64f19d7facfb25b37b414482c7164d639639
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
         with:
           debug-only: true
           repo-token: ${{ secrets.GITHUB_TOKEN }}
@@ -24,8 +28,10 @@ jobs:
           close-pr-label: closed-for-staleness
   stale-review-stage:
     runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
     steps:
-      - uses: actions/stale@5bef64f19d7facfb25b37b414482c7164d639639
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
         with:
           debug-only: true
           repo-token: ${{ secrets.GITHUB_TOKEN }}
@@ -43,7 +49,7 @@ jobs:
           labels-to-add-when-unstale: responded
           exempt-pr-labels: responded,maintainers # Forces PRs to be skipped if these are not removed by maintainers.
           close-pr-label: DONTUSE
-      - uses: actions/stale@5bef64f19d7facfb25b37b414482c7164d639639
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
         with:
           debug-only: true
           repo-token: ${{ secrets.GITHUB_TOKEN }}
