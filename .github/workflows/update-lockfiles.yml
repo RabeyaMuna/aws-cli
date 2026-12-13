@@ -20,6 +20,9 @@ on:
           the generated files.
 
 
+permissions:
+  contents: write
+
 jobs:
 
   update-lockfiles:
@@ -27,15 +30,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11"]
+        python-version: ["3.14"]
         os: [macOS-latest, windows-latest]
 
     steps:
-      - uses: actions/checkout@v4
+      # Credentials are intentionally persisted: the final step pushes the
+      # regenerated lockfiles back to the branch. This workflow is manually
+      # triggered and uploads no artifacts.
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # zizmor: ignore[artipacked]
         with:
           ref: ${{ github.event.inputs.ref }}
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -54,12 +60,15 @@ jobs:
       - name: Regenerate windows files
         if: runner.os == 'Windows'
         run: |
-          python scripts/regenerate-lock-files --show-files
+          python scripts/regenerate-lock-files --show-files --include-sdist
           echo "CHANGES=$(git status --porcelain=v1)" >> $env:GITHUB_ENV
       - name: Regenerate lock files
         if: runner.os != 'Windows'
         run: |
-          python scripts/regenerate-lock-files --show-files
+          python scripts/regenerate-lock-files \
+            --show-files \
+            --include-sdist \
+            --include-blackbox
           echo "CHANGES<<EOF" >> $GITHUB_ENV
           echo "CHANGES=$(git status --porcelain=v1)" >> $GITHUB_ENV
           echo "EOF" >> $GITHUB_ENV
@@ -75,11 +84,14 @@ jobs:
           echo "PLATFORMS=macOS and Linux" >> $GITHUB_ENV
       - name: git commit and push updated lock files
         if: github.event.inputs.dry-run == 'no' && env.CHANGES
+        # Use bash on every OS so $PLATFORMS is read from the environment
+        # rather than expanded into the script via ${{ }}.
+        shell: bash
         run: |
           git config --global user.name "Github Actions"
           git config --global user.email "<>"
           git fetch
-          git add requirements
-          git commit -m "Regenerate lock files for ${{ env.PLATFORMS }}"
+          git add requirements*
+          git commit -m "Regenerate lock files for $PLATFORMS"
           git pull --rebase
           git push
